@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16181b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ILR Casos">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>ILR · Casos</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sóbrio, de cartório bem organizado, sem enfeite
+   IDEA: a pasta de processos do escritório — capa, etiqueta, folha de andamento
+   PICTURE: o próprio painel de próximos passos é a figura
+   COLOUR and TYPE: tinta quase preta sobre papel claro, um bordô de carimbo; Libre Franklin
+   LAYOUT: cabeçalho com §, abas, listas de uma coluna; ficha lateral (tela cheia no celular) */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#111214);--card:light-dark(#fff,#1a1b1e);--ink:light-dark(#16181b,#ecebe7);--mute:light-dark(#61656c,#a2a5aa);--line:light-dark(#e2e0da,#2d2f33);--acc:light-dark(#7d1d2c,#e8899a);--accbg:light-dark(#f5e6e9,#3b2026);--ok:light-dark(#245c4b,#86c9ad);--okbg:light-dark(#e3f0ea,#1c3029);--warn:light-dark(#8a5a00,#e3b75c);--warnbg:light-dark(#fbf0d9,#3a2f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:12px;padding-block:12px}
+.mark{width:36px;height:36px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.brand{line-height:1.15}.brand b{display:block;font-size:16px}.brand span{font-size:13px;color:var(--mute)}
+.top .sp{flex:1}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.dan{color:var(--acc);border-color:var(--acc)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.search{padding-bottom:10px}
+.search input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:var(--bg);font-size:16px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mute);font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav.tabs a.on{color:var(--ink);border-color:var(--acc)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="mark" aria-hidden="true">§</div>
+      <div class="brand"><b>ILR Advocacia</b><span id="who">Casos e clientes</span></div>
+      <div class="sp"></div>
+      <button class="btn pri" id="btnNew" data-act="new" hidden>+ Novo</button><button class="btn sm" id="btnOut" data-act="logout" hidden>Sair</button>
+    </div>
+    <div class="search"><input id="q" type="search" placeholder="Buscar por nome, número, vara, cliente…" autocomplete="off"></div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<style>
+main{padding-block:20px 60px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0 0 4px;font-weight:800;text-wrap:balance}
+h2{font-size:18px;margin:28px 0 10px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:left;width:100%}
+.stat b{display:block;font-size:clamp(28px,5vw,40px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:14px;color:var(--mute)}
+.stat.hot b{color:var(--acc)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 14px;border-top:1px solid var(--line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-bottom:0}
+.row:first-child{border-top:0}
+.row:hover{background:var(--bg)}
+.row .d{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;white-space:nowrap}
+.row .d.late{color:var(--acc)}.row .d.none{color:var(--mute);font-weight:500}
+.row .t{font-weight:600;font-size:15px;line-height:1.3}
+.row .m{color:var(--mute);font-size:14px;margin-top:2px}
+.row .n{font-size:14px;margin-top:4px}
+.row.nod{grid-template-columns:minmax(0,1fr)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:12.5px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.tag.edu{background:var(--warnbg);border-color:transparent;color:var(--warn)}
+.tag.chk{background:var(--accbg);border-color:transparent;color:var(--acc)}
+.tag.fam{background:var(--okbg);border-color:transparent;color:var(--ok)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips select{min-height:36px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:14px}
+.empty{padding:22px 14px;color:var(--mute);text-align:center}
+.msg{padding:40px 0;color:var(--mute);text-align:center}
+</style>
+<main class="wrap" id="main"><p class="msg" id="loading">Carregando…</p></main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.35);display:flex;justify-content:flex-end}
+.sheet[hidden]{display:none}
+.panel{background:var(--card);width:min(560px,100%);height:100%;overflow-y:auto;padding:18px 20px 40px;box-shadow:-8px 0 30px rgb(0 0 0/.15)}
+.ph{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.ph h3{flex:1;margin:0;font-size:21px;line-height:1.2}
+.x{min-width:44px;min-height:44px;border:0;background:none;font-size:26px;line-height:1;color:var(--mute)}
+dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px 12px;margin:14px 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:12px 0}
+.box h4{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.note{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:10px 0;font-size:15px}
+.note b{font-size:13px;color:var(--mute);font-weight:600;display:block}
+form.f label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+form.f input,form.f select,form.f textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--bg);font-size:16px}
+form.f textarea{min-height:84px;resize:vertical}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}}
+.cks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.cks label{display:flex;align-items:center;gap:6px;font-weight:500;margin:4px 0}
+.cks input{width:20px;min-height:20px}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.err{color:var(--acc);font-size:14px;margin-top:8px}
+.btn.big{width:100%;min-height:54px;font-size:16px;margin:4px 0 14px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{width:72px;height:96px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:30}
+</style>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="config.js"></script>
+<script>
+{
+const ST=["Consultivo","Pré-ajuizamento","Em andamento","Recurso","Execução","Aguardando","Encerrado"];
+const AREAS=["Cível","Consumidor","Empresarial","Imobiliário","Tributário","Família e Sucessões","Administrativo","Trabalhista"];
+const IGOR_WA="5516991005338";
+const S={pedidos:[],casos:[],edu:[],clientes:[],parceiros:[],got:{},owner:false,db:null,q:"",fs:"ativos",fp:"",fa:"",fc:"",view:"painel",del:null};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const days=s=>{const d=pd(s);if(!d)return null;const t=pd(today());return Math.round((d-t)/864e5)};
+const br=s=>{const d=pd(s);return d?pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+String(d.getFullYear()).slice(2):""};
+const slug=s=>(s||"x").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)+"-"+Math.random().toString(36).slice(2,6);
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2400)}
+
+/* ---- servidor (Apps Script) ---- */
+const API=window.ILR_API||"";
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+async function api(acao,dados={}){
+  const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({acao,token:store.get("ilr_token"),...dados})});
+  const j=await r.json();
+  if(!j.ok&&j.sair){store.set("ilr_token",null);showLogin("Sua sessão expirou. Entre de novo.")}
+  return j;
+}
+async function load(quiet){
+  const j=await api("dados");
+  if(!j.ok){if(!j.sair&&!quiet)toast(j.erro||"Não consegui carregar os dados");return false}
+  S.owner=j.papel==="dono";S.me=j;
+  S.casos=(j.casos||[]).filter(c=>c._col!=="edu");S.edu=(j.casos||[]).filter(c=>c._col==="edu");
+  if(!S.owner)S.edu=j.casos||[],S.casos=[];
+  S.clientes=j.clientes||[];S.parceiros=j.parceiros||[];S.usuarios=j.usuarios||[];S.pedidos=j.pedidos||[];
+  $("who").textContent=S.owner?"Casos e clientes":"Casos compartilhados com você";
+  $("btnNew").hidden=!S.owner;$("btnOut").hidden=false;$("q").parentElement.hidden=false;
+  if(!S.ready){S.ready=true;S.view="";route()}else{render();const open=!$("sheet").hidden&&document.querySelector("#panel [data-act='note'],#panel [data-act='edit']");if(open){const pid=open.dataset.id;if(findCase(pid))showCase(pid)}}
+  return true;
+}
+
+const all=()=>[...S.casos.map(c=>({...c,_col:"casos"})),...S.edu.map(c=>({...c,_col:"edu"}))];
+const active=c=>c.status!=="Encerrado";
+const pName=id=>(S.parceiros.find(p=>p.id===id)||{}).nome||(id==="eduardo"?"Eduardo Jacob":id);
+const cli=id=>S.clientes.find(c=>c.id===id);
+const stale=c=>{const d=days(c.atualizadoEm);return active(c)&&d!==null&&d<-30};
+const byNext=(a,b)=>(a.dataProx||"9999").localeCompare(b.dataProx||"9999")||(a.titulo||"").localeCompare(b.titulo||"");
+function match(c){const q=S.q.trim().toLowerCase();if(!q)return true;return [c.titulo,c.numero,c.clienteNome,c.juizo,c.trib,c.fase,c.proximo,(c.parceiros||[]).map(pName).join(" ")].join(" ").toLowerCase().includes(q)}
+
+function caseRow(c,showDate=true){
+  const dd=days(c.dataProx);
+  const dcls=c.dataProx?(dd<0?"late":""):"none";
+  const tags=[`<span class="tag">${esc(c.status||"")}</span>`];
+  if(c.trib)tags.push(`<span class="tag">${esc(c.trib)}</span>`);
+  if(S.owner&&c._col==="edu")tags.push(`<span class="tag edu">Visível ao Eduardo</span>`);
+  if(S.owner&&c.conferir)tags.push(`<span class="tag chk">Conferir</span>`);
+  return `<button class="row${showDate?"":" nod"}" data-act="case" data-id="${esc(c.id)}">${showDate?`<div class="d ${dcls}">${c.dataProx?esc(br(c.dataProx)):"sem data"}</div>`:""}<div><div class="t">${esc(c.titulo)}</div><div class="m">${esc([c.clienteNome,c.numero].filter(Boolean).join(" · "))}</div>${c.proximo?`<div class="n">→ ${esc(c.proximo)}</div>`:""}<div class="tags">${tags.join("")}</div></div></button>`;
+}
+const listOf=(arr,empty,showDate)=>arr.length?`<div class="list">${arr.map(c=>caseRow(c,showDate)).join("")}</div>`:`<div class="list"><div class="empty">${esc(empty)}</div></div>`;
+
+function vPainel(){
+  const A=all().filter(active).filter(match);
+  const late=A.filter(c=>c.dataProx&&days(c.dataProx)<0).sort(byNext);
+  const soon=A.filter(c=>c.dataProx&&days(c.dataProx)>=0).sort(byNext);
+  const nodate=A.filter(c=>!c.dataProx&&c.proximo).sort(byNext);
+  const st=A.filter(stale).sort((a,b)=>(a.atualizadoEm||"").localeCompare(b.atualizadoEm||""));
+  const chk=A.filter(c=>c.conferir);
+  const n7=soon.filter(c=>days(c.dataProx)<=7).length;
+  let h=`<h1>${S.owner?"Painel do escritório":"Casos compartilhados"}</h1><p class="sub">Hoje, ${esc(br(today()))}. ${A.length} casos ativos.</p>${S.owner?"":`<button class="btn pri big" data-act="print">📎 Enviar print para o Igor verificar</button>`}<div class="chips"><button class="btn sm" data-act="rep">Relatório em PDF</button></div>
+  <div class="stats"><button class="stat" data-act="go" data-v="casos"><b>${A.length}</b><span>casos ativos</span></button>
+  <div class="stat"><b>${n7}</b><span>próximos 7 dias</span></div>
+  <div class="stat ${late.length?"hot":""}"><b>${late.length}</b><span>passos vencidos</span></div>
+  <div class="stat"><b>${st.length}</b><span>sem atualização há 30+ dias</span></div></div>`;
+  const pend=S.pedidos.filter(p=>p.status!=="respondido");
+  if(S.owner&&pend.length)h+=`<h2>Prints do Eduardo a verificar (${pend.length})</h2>`+pedList(pend);
+  if(!S.owner&&S.pedidos.length)h+=`<h2>Prints enviados</h2>`+pedList(S.pedidos.slice(0,10));
+  if(late.length)h+=`<h2>Vencidos</h2>`+listOf(late,"",true);
+  h+=`<h2>Próximos passos com data</h2>`+listOf(soon,"Nenhum próximo passo com data. Abra um caso e defina a data do próximo passo.",true);
+  if(S.owner&&chk.length)h+=`<h2>A conferir (${chk.length})</h2><p class="sub">Dados que montei a partir do que você me contou e que precisam de confirmação.</p>`+listOf(chk,"",false);
+  if(nodate.length)h+=`<h2>Próximos passos sem data (${nodate.length})</h2>`+listOf(nodate,"",false);
+  if(st.length)h+=`<h2>Sem atualização há mais de 30 dias (${st.length})</h2><p class="sub">Ordenados do mais antigo para o mais recente. A data é a da última atualização registrada aqui.</p>`+listOf(st,"",false);
+  return h;
+}
+
+function vCasos(){
+  let A=all().filter(match);
+  if(S.fs==="ativos")A=A.filter(active);else if(S.fs)A=A.filter(c=>c.status===S.fs);
+  if(S.fp)A=A.filter(c=>(c.parceiros||[]).includes(S.fp));
+  if(S.fa)A=A.filter(c=>c.area===S.fa);
+  if(S.fc==="1")A=A.filter(c=>c.conferir);
+  A.sort(byNext);
+  const chips=["ativos",...ST,""].map(s=>`<button class="chip ${S.fs===s?"on":""}" data-act="fs" data-v="${esc(s)}">${s==="ativos"?"Ativos":s||"Todos"}</button>`).join("");
+  const sel=S.owner?`<select id="fp" aria-label="Parceiro"><option value="">Todos os parceiros</option>${S.parceiros.map(p=>`<option value="${esc(p.id)}" ${S.fp===p.id?"selected":""}>${esc(p.nome)}</option>`).join("")}</select>
+  <select id="fa" aria-label="Área"><option value="">Todas as áreas</option>${AREAS.map(a=>`<option ${S.fa===a?"selected":""}>${esc(a)}</option>`).join("")}</select>
+  <button class="chip ${S.fc==="1"?"on":""}" data-act="fc">A conferir</button>`:"";
+  return `<h1>Casos</h1><p class="sub">${A.length} ${A.length===1?"caso":"casos"} nesta seleção.</p><div class="chips"><button class="btn sm" data-act="rep">Relatório em PDF</button></div><div class="chips">${chips}</div><div class="chips">${sel}</div>`+listOf(A,"Nenhum caso nesta seleção.",true);
+}
+
+function vClientes(){
+  const A=all();const q=S.q.trim().toLowerCase();
+  let C=S.clientes.filter(c=>!q||[c.nome,c.grupo,c.contato,c.obs].join(" ").toLowerCase().includes(q));
+  if(S.fs==="fam")C=C.filter(c=>c.familia);
+  C.sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  const rows=C.map(c=>{const n=A.filter(x=>x.clienteId===c.id&&active(x)).length;
+    return `<button class="row nod" data-act="cli" data-id="${esc(c.id)}"><div><div class="t">${esc(c.nome)}</div><div class="m">${esc([c.tipo,c.cidade].filter(Boolean).join(" · "))}${n?` · ${n} ${n===1?"caso ativo":"casos ativos"}`:""}</div><div class="tags">${c.grupo?`<span class="tag">${esc(c.grupo)}</span>`:""}${c.familia?`<span class="tag fam">Família Galhardo</span>`:""}</div></div></button>`}).join("");
+  return `<h1>Clientes</h1><p class="sub">${C.length} clientes.</p><div class="chips"><button class="chip ${S.fs!=="fam"?"on":""}" data-act="fcli" data-v="">Todos</button><button class="chip ${S.fs==="fam"?"on":""}" data-act="fcli" data-v="fam">Família Galhardo</button><button class="btn sm" data-act="newcli">+ Cliente</button></div>`+(rows?`<div class="list">${rows}</div>`:`<div class="list"><div class="empty">Nenhum cliente.</div></div>`);
+}
+
+function vParc(){
+  const A=all();
+  const rows=S.parceiros.slice().sort((a,b)=>(a.nome||"").localeCompare(b.nome||"")).map(p=>{const n=A.filter(c=>(c.parceiros||[]).includes(p.id)&&active(c)).length;
+    return `<button class="row nod" data-act="parc" data-id="${esc(p.id)}"><div><div class="t">${esc(p.nome)}</div><div class="m">${esc([p.oab,p.papel].filter(Boolean).join(" · "))}</div><div class="tags"><span class="tag">${n} ${n===1?"caso ativo":"casos ativos"}</span>${p.id==="eduardo"?`<span class="tag edu">Acesso aos casos dele</span>`:""}</div></div></button>`}).join("");
+  const U=(S.usuarios||[]).map(u=>`<div class="row nod"><div><div class="t">${esc(u.nome||u.email)}</div><div class="m">${esc(u.email)} · ${u.papel==="dono"?"dono":"vê os casos marcados para "+esc(pName(u.papel))}</div><div class="tags">${u.pendente?`<span class="tag chk">Convite pendente</span>`:`<span class="tag">Acesso ativo</span>`}${u.ultimoAcesso?`<span class="tag">Último acesso ${esc(String(u.ultimoAcesso).slice(0,10).split("-").reverse().join("/"))}</span>`:""}</div>${u.papel!=="dono"?`<div class="acts" style="margin:8px 0 0"><button class="btn sm" data-act="invite" data-v="${esc(u.email)}">Novo código</button><button class="btn sm dan" data-act="rmuser" data-v="${esc(u.email)}">Remover acesso</button></div>`:""}</div></div>`).join("");
+  return `<h1>Parceiros</h1><p class="sub">Quem atua com você e em quais casos. Os casos em que o Eduardo é parceiro ficam visíveis para ele, e só esses.</p>`+(rows?`<div class="list">${rows}</div>`:`<div class="list"><div class="empty">Nenhum parceiro.</div></div>`)+`<h2>Acesso ao app</h2><p class="sub">Quem tem login. O parceiro entra com e-mail e senha e só vê os casos dele.</p><div class="chips"><button class="btn sm" data-act="invite">+ Convidar parceiro</button><button class="btn sm" data-act="importbk">Importar backup do CRM antigo</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>`+(U?`<div class="list">${U}</div>`:"");
+}
+
+function tabs(){
+  const T=S.owner?[["painel","Painel"],["casos","Casos"],["clientes","Clientes"],["parceiros","Parceiros"]]:[["painel","Painel"],["casos","Casos"]];
+  $("tabs").innerHTML=T.map(([k,l])=>`<a href="#${k}" class="${S.view===k?"on":""}">${l}</a>`).join("");
+}
+function render(){
+  if(!S.ready)return;
+  tabs();
+  const v=S.view;
+  $("main").innerHTML=v==="casos"?vCasos():v==="clientes"&&S.owner?vClientes():v==="parceiros"&&S.owner?vParc():vPainel();
+  const fp=$("fp");if(fp)fp.onchange=()=>{S.fp=fp.value;render()};
+  const fa=$("fa");if(fa)fa.onchange=()=>{S.fa=fa.value;render()};
+}
+
+/* ---- fichas ---- */
+function openSheet(h){$("panel").innerHTML=h;$("sheet").hidden=false;$("panel").scrollTop=0}
+function closeSheet(){$("sheet").hidden=true;S.del=null}
+const findCase=id=>all().find(c=>c.id===id);
+
+function showCase(id){
+  const c=findCase(id);if(!c)return closeSheet();
+  const cl=cli(c.clienteId);
+  const dd=days(c.dataProx);
+  const notes=(c.notas||[]).map(n=>`<div class="note"><b>${esc(br(n.d))}</b>${esc(n.t)}</div>`).join("")||`<p class="hint">Nenhum andamento registrado ainda.</p>`;
+  openSheet(`<div class="ph"><h3>${esc(c.titulo)}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="tags"><span class="tag">${esc(c.status)}</span>${c.area?`<span class="tag">${esc(c.area)}</span>`:""}${S.owner&&c._col==="edu"?`<span class="tag edu">Visível ao Eduardo</span>`:""}${S.owner&&c.conferir?`<span class="tag chk">Conferir</span>`:""}</div>
+  <div class="box"><h4>Próximo passo${c.dataProx?` · ${esc(br(c.dataProx))}${dd<0?" (vencido)":dd===0?" (hoje)":""}`:""}</h4>${esc(c.proximo||"Não definido")}</div>
+  <dl><dt>Número</dt><dd>${c.numero?`${esc(c.numero)} <button class="btn sm" data-act="copy" data-v="${esc(c.numero)}">Copiar</button>`:"—"}</dd>
+  <dt>Tribunal</dt><dd>${esc(c.trib||"—")}</dd>
+  <dt>Juízo</dt><dd>${esc(c.juizo||"—")}</dd>
+  <dt>Cliente</dt><dd>${S.owner&&cl?`<a href="#clientes" data-act="cli" data-id="${esc(cl.id)}">${esc(cl.nome)}</a>`:esc(c.clienteNome||"—")}${c.papel?` (${esc(c.papel)})`:""}</dd>
+  <dt>Parte contrária</dt><dd>${esc(c.contraria||"—")}</dd>
+  <dt>Timbre</dt><dd>${esc(c.timbre||"—")}</dd>
+  ${S.owner?`<dt>Parceiros</dt><dd>${esc((c.parceiros||[]).map(pName).join(", ")||"—")}</dd>`:""}
+  <dt>Atualizado</dt><dd>${esc(br(c.atualizadoEm)||"—")}</dd></dl>
+  <div class="box"><h4>Situação atual</h4>${esc(c.fase||"—")}</div>
+  ${S.owner&&c.conferir&&c.conferirObs?`<div class="box"><h4>O que conferir</h4>${esc(c.conferirObs)}</div>`:""}
+  ${S.owner?`<div class="acts"><button class="btn pri" data-act="note" data-id="${esc(c.id)}">Registrar andamento</button><button class="btn" data-act="edit" data-id="${esc(c.id)}">Editar</button>${c.conferir?`<button class="btn" data-act="conf" data-id="${esc(c.id)}">Marcar como conferido</button>`:""}</div>
+  <div class="acts">${c.dataProx?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(calUrl(c))}" target="_blank" rel="noopener">Pôr na agenda</a>`:""}${c._col==="edu"?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(waUrl(c))}" target="_blank" rel="noopener">Avisar Eduardo no WhatsApp</a><button class="btn sm" data-act="copy" data-v="${esc(waMsg(c))}">Copiar mensagem</button>`:""}</div>
+  ${c.msgCliente?`<div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(waCliUrl(c))}" target="_blank" rel="noopener">Mandar ao cliente no WhatsApp</a><button class="btn sm" data-act="copy" data-v="${esc(c.msgCliente)}">Copiar mensagem</button></div><div class="box"><h4>Mensagem para o cliente</h4><div style="white-space:pre-wrap">${esc(c.msgCliente)}</div></div>`:""}
+  ${(c.docs||[]).filter(d=>/^https:/.test(d.f)).length?`<div class="box"><h4>Documentos prontos</h4>${c.docs.filter(d=>/^https:/.test(d.f)).map(d=>`<div style="margin:8px 0"><div style="margin-bottom:6px">${esc(d.t)}${d.obs?`<div class="hint">${esc(d.obs)}</div>`:""}</div><div class="acts" style="margin:0"><button class="btn sm" data-act="share" data-v="${esc(d.f)}" data-t="${esc(d.t)}">Enviar no WhatsApp</button><a class="btn sm" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(d.f)}" target="_blank" rel="noopener">Abrir PDF</a></div></div>`).join("")}</div>`:""}
+  ${c._col==="edu"?`<div class="box"><h4>Mensagem para o Eduardo</h4><div style="white-space:pre-wrap">${esc(waMsg(c))}</div></div>`:""}`:""}
+  ${S.owner?"":`<div class="acts"><button class="btn pri" data-act="print" data-v="${esc(c.id)}">📎 Enviar print deste processo</button></div>`}
+  ${S.owner?"":pedOfCase(c.id)}
+  ${c.partes?`<div class="box"><h4>Partes</h4><div style="white-space:pre-wrap">${esc(c.partes)}</div></div>`:""}
+  ${(c.decisoes||[]).length?`<h2 style="margin-top:20px">Decisões e atos</h2>${c.decisoes.map(x=>`<div class="note"><b>${esc(br(x.d))}${x.tipo?" · "+esc(x.tipo):""}</b>${esc(x.t)}</div>`).join("")}`:""}
+  <h2 style="margin-top:20px">Histórico</h2>${notes}
+  ${(c.andamentos||[]).length?`<details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">Andamentos do processo (${c.andamentos.length})${c.andamentosEm?` · lidos em ${esc(br(c.andamentosEm))}`:""}</summary>${c.andamentos.map(x=>`<div class="note"><b>${esc(x.d)}${x.n?" · ev. "+esc(String(x.n)):""}</b>${esc(x.t)}</div>`).join("")}</details>`:""}
+  ${S.owner?`<div class="acts" style="margin-top:28px"><button class="btn dan" data-act="del" data-id="${esc(c.id)}">${S.del===c.id?"Confirmar exclusão definitiva":"Excluir caso"}</button></div>`:""}`);
+}
+
+function noteForm(id){
+  const c=findCase(id);
+  openSheet(`<div class="ph"><h3>Registrar andamento</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div><p class="hint">${esc(c.titulo)}</p>
+  <form class="f" id="nf"><label for="n_t">O que aconteceu</label><textarea id="n_t" required></textarea>
+  <label for="n_f">Situação atual (substitui a anterior)</label><textarea id="n_f">${esc(c.fase||"")}</textarea>
+  <div class="two"><div><label for="n_p">Próximo passo</label><input id="n_p" value="${esc(c.proximo||"")}"></div><div><label for="n_d">Data do próximo passo</label><input id="n_d" type="date" value="${esc(c.dataProx||"")}"></div></div>
+  <label for="n_s">Status</label><select id="n_s">${ST.map(s=>`<option ${c.status===s?"selected":""}>${s}</option>`).join("")}</select>
+  <div class="acts"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-act="case" data-id="${esc(c.id)}">Cancelar</button></div><div class="err" id="ferr"></div></form>`);
+  $("nf").onsubmit=async e=>{e.preventDefault();const t=$("n_t").value.trim();if(!t)return;
+    const d={...strip(c),notas:[{d:today(),t},...(c.notas||[])],fase:$("n_f").value.trim(),proximo:$("n_p").value.trim(),dataProx:$("n_d").value,status:$("n_s").value,atualizadoEm:today()};
+    await saveCase(d,c)};
+}
+const strip=c=>{const o={...c};delete o._col;return o};
+const ymdC=d=>d.replace(/-/g,"");
+const nextDay=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+1);return x.toISOString().slice(0,10)};
+const dot=t=>{t=(t||"").trim();return t&&!/[.!?]$/.test(t)?t+".":t};
+function waMsg(c){if(c.msgWhats&&c.msgWhats.trim())return c.msgWhats.trim();
+  const head=dot(`Processo ${c.numero||"(sem número)"}${c.titulo?` (${c.titulo})`:""}${c.juizo?` – ${c.juizo}`:""}`);
+  const nx=c.proximo?dot(c.proximo+(c.dataProx&&!c.proximo.includes(br(c.dataProx))?` – data: ${br(c.dataProx)}`:"")):"";
+  return [head,nx,c.fase?dot("Situação: "+c.fase):""].filter(Boolean).join("\n")}
+function eduPhone(){const p=S.parceiros.find(x=>x.id==="eduardo");const m=((p&&p.contato)||"").match(/\((\d{2})\)\s?(\d{4,5})-?(\d{4})/);return m?"55"+m[1]+m[2]+m[3]:"5516992450981"}
+const waUrl=c=>`https://wa.me/${eduPhone()}?text=${encodeURIComponent(waMsg(c))}`;
+function cliPhone(c){const cl=cli(c.clienteId);const m=((cl&&cl.contato)||"").match(/\((\d{2})\)\s?(\d{4,5})-?(\d{4})/);return m?"55"+m[1]+m[2]+m[3]:""}
+const waCliUrl=c=>`https://wa.me/${cliPhone(c)}?text=${encodeURIComponent(c.msgCliente||"")}`;
+const calUrl=c=>`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent((c.proximo?c.proximo.split(/[.:;—]/)[0].slice(0,70):"Compromisso")+" — "+(c.titulo||""))}&dates=${ymdC(c.dataProx)}/${ymdC(nextDay(c.dataProx))}&details=${encodeURIComponent([c.numero,c.juizo,c.proximo,c.fase].filter(Boolean).join("\n"))}`;
+
+function caseForm(id){
+  const c=id?findCase(id):{status:"Em andamento",parceiros:[],timbre:"ILR"};
+  const cls=S.clientes.slice().sort((a,b)=>(a.nome||"").localeCompare(b.nome||""));
+  openSheet(`<div class="ph"><h3>${id?"Editar caso":"Novo caso"}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <form class="f" id="cf"><label for="c_t">Título</label><input id="c_t" required value="${esc(c.titulo||"")}" placeholder="Ex.: Fulano x Banco — revisional">
+  <div class="two"><div><label for="c_n">Número do processo</label><input id="c_n" value="${esc(c.numero||"")}"></div><div><label for="c_tr">Tribunal e sistema</label><input id="c_tr" list="trl" value="${esc(c.trib||"")}"></div></div>
+  <datalist id="trl">${["TJSP · eproc","TJSP · e-SAJ","TRF3 · PJe","TRF1 · PJe","TRF4 · eproc","TJMG · PJe","TJBA · PJe","TJSC · eproc","STJ","TRT15 · PJe","CARF","SEFAZ/MT","OAB/SP","Cartório","Extrajudicial"].map(x=>`<option value="${x}">`).join("")}</datalist>
+  <label for="c_j">Juízo</label><input id="c_j" value="${esc(c.juizo||"")}">
+  <div class="two"><div><label for="c_c">Cliente</label><select id="c_c"><option value="">—</option>${cls.map(x=>`<option value="${esc(x.id)}" ${c.clienteId===x.id?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></div><div><label for="c_pa">Polo do cliente</label><input id="c_pa" value="${esc(c.papel||"")}" placeholder="autor, réu, exequente…"></div></div>
+  <label for="c_o">Parte contrária</label><input id="c_o" value="${esc(c.contraria||"")}">
+  <div class="two"><div><label for="c_s">Status</label><select id="c_s">${ST.map(s=>`<option ${c.status===s?"selected":""}>${s}</option>`).join("")}</select></div><div><label for="c_a">Área</label><select id="c_a"><option value="">—</option>${AREAS.map(a=>`<option ${c.area===a?"selected":""}>${a}</option>`).join("")}</select></div></div>
+  <label for="c_tb">Timbre</label><select id="c_tb">${["ILR","Jacob Law (Eduardo)","Conjunto ILR + Nathan","Causa própria"].map(t=>`<option ${c.timbre===t?"selected":""}>${t}</option>`).join("")}</select>
+  <label>Parceiros</label><div class="cks">${S.parceiros.map(p=>`<label><input type="checkbox" value="${esc(p.id)}" ${(c.parceiros||[]).includes(p.id)?"checked":""}> ${esc(p.nome)}</label>`).join("")}</div>
+  <p class="hint">Marcar o Eduardo deixa este caso visível para ele.</p>
+  <label for="c_f">Situação atual</label><textarea id="c_f">${esc(c.fase||"")}</textarea>
+  <div class="two"><div><label for="c_p">Próximo passo</label><input id="c_p" value="${esc(c.proximo||"")}"></div><div><label for="c_d">Data</label><input id="c_d" type="date" value="${esc(c.dataProx||"")}"></div></div>
+  <label for="c_mc">Mensagem para o cliente (WhatsApp)</label><textarea id="c_mc" placeholder="Opcional. Aparece no caso com o botão de enviar pelo WhatsApp.">${esc(c.msgCliente||"")}</textarea>
+  <label for="c_w">Mensagem para o Eduardo (WhatsApp)</label><textarea id="c_w" placeholder="Em branco, o app monta a mensagem com número, juízo, próximo passo e situação.">${esc(c.msgWhats||"")}</textarea>
+  <div class="acts"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-act="${id?"case":"close"}" data-id="${esc(id||"")}">Cancelar</button></div><div class="err" id="ferr"></div></form>`);
+  $("cf").onsubmit=async e=>{e.preventDefault();
+    const clienteId=$("c_c").value;const cl=cli(clienteId);
+    const parceiros=[...document.querySelectorAll("#cf .cks input:checked")].map(i=>i.value);
+    const d={...(id?strip(c):{notas:[]}),titulo:$("c_t").value.trim(),numero:$("c_n").value.trim(),trib:$("c_tr").value.trim(),juizo:$("c_j").value.trim(),clienteId,clienteNome:cl?cl.nome:(c.clienteNome||""),papel:$("c_pa").value.trim(),contraria:$("c_o").value.trim(),status:$("c_s").value,area:$("c_a").value,timbre:$("c_tb").value,parceiros,fase:$("c_f").value.trim(),proximo:$("c_p").value.trim(),dataProx:$("c_d").value,msgWhats:$("c_w").value.trim(),msgCliente:$("c_mc").value.trim(),atualizadoEm:today()};
+    if(!d.id)d.id=slug(d.titulo);
+    await saveCase(d,id?c:null)};
+}
+
+async function saveCase(d,old){
+  const col=(d.parceiros||[]).includes("eduardo")?"edu":"casos";
+  try{
+    const j=await api("salvarCaso",{caso:strip(d),anteriorColecao:old&&old._col});
+    if(!j.ok)throw new Error(j.erro);
+    S.casos=S.casos.filter(x=>x.id!==d.id);S.edu=S.edu.filter(x=>x.id!==d.id);(col==="edu"?S.edu:S.casos).push({...d});
+    toast("Caso salvo");render();showCase(d.id);load(true);
+  }catch(err){const e=$("ferr");if(e)e.textContent="Não foi possível salvar: "+(err&&err.message||"erro desconhecido")}
+}
+
+function showCli(id){
+  const c=cli(id);if(!c)return closeSheet();
+  const A=all().filter(x=>x.clienteId===id).sort(byNext);
+  openSheet(`<div class="ph"><h3>${esc(c.nome)}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="tags">${c.grupo?`<span class="tag">${esc(c.grupo)}</span>`:""}${c.familia?`<span class="tag fam">Família Galhardo</span>`:""}</div>
+  <dl><dt>Tipo</dt><dd>${esc(c.tipo||"—")}</dd><dt>CPF/CNPJ</dt><dd>${esc(c.doc||"—")}</dd><dt>Cidade</dt><dd>${esc(c.cidade||"—")}</dd><dt>Contato</dt><dd>${esc(c.contato||"—")}</dd><dt>Observações</dt><dd>${esc(c.obs||"—")}</dd></dl>
+  ${(c.quals&&c.quals.length?c.quals:(c.qualificacao?[{nome:c.nome,q:c.qualificacao}]:[])).map(p=>`<div class="box"><h4>Qualificação${p.nome&&p.nome!==c.nome?" · "+esc(p.nome):""}</h4><div style="white-space:pre-wrap">${esc(p.q)}</div>${p.fonte?`<div class="hint" style="margin-top:6px">Fonte: ${esc(p.fonte)}</div>`:""}${p.falta?`<div class="hint">Falta: ${esc(p.falta)}</div>`:""}<div class="acts" style="margin:8px 0 0"><button class="btn sm" data-act="copy" data-v="${esc(p.q)}">Copiar qualificação</button></div></div>`).join("")}
+  ${c.diverg?`<div class="box"><h4>Divergências para você decidir</h4><div style="white-space:pre-wrap">${esc(c.diverg)}</div></div>`:""}
+  <div class="acts"><button class="btn" data-act="editcli" data-id="${esc(c.id)}">Editar</button><button class="btn" data-act="newfor" data-id="${esc(c.id)}">+ Caso deste cliente</button><button class="btn" data-act="rep" data-v="${esc("id:"+c.id)}">Relatório em PDF</button></div>
+  <h2>Casos (${A.length})</h2>${listOf(A,"Nenhum caso deste cliente.",true)}`);
+}
+function cliForm(id){
+  const c=id?cli(id):{};
+  openSheet(`<div class="ph"><h3>${id?"Editar cliente":"Novo cliente"}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <form class="f" id="kf"><label for="k_n">Nome</label><input id="k_n" required value="${esc(c.nome||"")}">
+  <div class="two"><div><label for="k_t">Tipo</label><select id="k_t">${["Pessoa física","Pessoa jurídica"].map(t=>`<option ${c.tipo===t?"selected":""}>${t}</option>`).join("")}</select></div><div><label for="k_d">CPF/CNPJ</label><input id="k_d" value="${esc(c.doc||"")}"></div></div>
+  <div class="two"><div><label for="k_c">Cidade</label><input id="k_c" value="${esc(c.cidade||"")}"></div><div><label for="k_g">Grupo</label><input id="k_g" value="${esc(c.grupo||"")}" placeholder="Ex.: Grupo AOX"></div></div>
+  <label for="k_ct">Contato</label><input id="k_ct" value="${esc(c.contato||"")}" placeholder="Telefone, e-mail, quem atende">
+  <label for="k_o">Observações</label><textarea id="k_o">${esc(c.obs||"")}</textarea>
+  <div class="cks"><label><input type="checkbox" id="k_f" ${c.familia?"checked":""}> Família Galhardo</label></div>
+  <div class="acts"><button class="btn pri" type="submit">Salvar</button><button class="btn" type="button" data-act="${id?"cli":"close"}" data-id="${esc(id||"")}">Cancelar</button></div><div class="err" id="ferr"></div></form>`);
+  $("kf").onsubmit=async e=>{e.preventDefault();
+    const d={...c,nome:$("k_n").value.trim(),tipo:$("k_t").value,doc:$("k_d").value.trim(),cidade:$("k_c").value.trim(),grupo:$("k_g").value.trim(),contato:$("k_ct").value.trim(),obs:$("k_o").value.trim(),familia:$("k_f").checked};
+    if(!d.id)d.id=slug(d.nome);
+    try{const j=await api("salvarCliente",{cliente:d});if(!j.ok)throw new Error(j.erro);
+      S.clientes=S.clientes.filter(x=>x.id!==d.id);S.clientes.push(d);
+      for(const x of all().filter(x=>x.clienteId===d.id&&x.clienteNome!==d.nome)){await api("salvarCaso",{caso:{...strip(x),clienteNome:d.nome}})}
+      load(true);
+      toast("Cliente salvo");showCli(d.id)}catch(err){$("ferr").textContent="Não foi possível salvar: "+(err&&err.message||"erro")}};
+}
+function showParc(id){
+  const p=S.parceiros.find(x=>x.id===id);if(!p)return closeSheet();
+  const A=all().filter(c=>(c.parceiros||[]).includes(id)).sort(byNext);
+  openSheet(`<div class="ph"><h3>${esc(p.nome)}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <dl><dt>OAB</dt><dd>${esc(p.oab||"—")}</dd><dt>Papel</dt><dd>${esc(p.papel||"—")}</dd><dt>Contato</dt><dd>${esc(p.contato||"—")}</dd><dt>Observações</dt><dd>${esc(p.obs||"—")}</dd></dl>
+  <h2>Casos (${A.length})</h2>${listOf(A,"Nenhum caso com este parceiro.",true)}`);
+}
+
+/* ---- prints enviados pelo parceiro ---- */
+const brTs=s=>{const d=new Date(s);return isNaN(d)?"":pad(d.getDate())+"/"+pad(d.getMonth()+1)+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+const pedTag=p=>p.status==="respondido"?`<span class="tag fam">Respondido</span>`:`<span class="tag chk">Aguardando o Igor</span>`;
+const pedList=P=>`<div class="list">${P.map(p=>`<button class="row" data-act="ped" data-id="${esc(p.id)}"><div class="d">${esc(brTs(p.criadoEm))}</div><div><div class="t">${esc(p.caso||"Sem caso indicado")}</div><div class="m">${esc([S.owner?p.nome:"",p.numero].filter(Boolean).join(" · "))}</div>${p.nota?`<div class="n">${esc(p.nota.length>110?p.nota.slice(0,110)+"…":p.nota)}</div>`:""}<div class="tags">${pedTag(p)}${p.prazo?`<span class="tag">Prazo ${esc(br(p.prazo))}</span>`:""}</div></div></button>`).join("")}</div>`;
+function pedOfCase(id){const P=S.pedidos.filter(p=>p.casoId===id);return P.length?`<h2 style="margin-top:20px">Prints enviados deste processo</h2>`+pedList(P):""}
+const meusCasos=()=>all().filter(active).sort((a,b)=>(a.titulo||"").localeCompare(b.titulo||""));
+function printForm(casoId){
+  S.imgs=[];
+  openSheet(`<div class="ph"><h3>Enviar print para o Igor</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <p class="hint">O print vai para o Igor, entra como providência na agenda dele e fica registrado no histórico do processo. No fim, o app monta a mensagem para você avisá-lo no WhatsApp.</p>
+  <form class="f" id="pf"><label for="p_f">Prints (até 6)</label>
+  <input id="p_f" type="file" accept="image/*" multiple>
+  <div id="p_th" class="thumbs"></div>
+  <label for="p_c">Processo</label><select id="p_c"><option value="">Não sei / outro processo</option>${meusCasos().map(c=>`<option value="${esc(c.id)}" ${c.id===casoId?"selected":""}>${esc(c.titulo)}${c.numero?" · "+esc(c.numero):""}</option>`).join("")}</select>
+  <label for="p_n">O que você quer que o Igor veja?</label><textarea id="p_n" placeholder="Ex.: saiu intimação, confere se abriu prazo para apelar"></textarea>
+  <label for="p_d">Prazo, se você já sabe (opcional)</label><input id="p_d" type="date">
+  <div class="acts"><button class="btn pri" type="submit" id="p_b">Enviar</button></div><div class="err" id="perr"></div><div id="pout"></div></form>`);
+  $("p_f").onchange=async e=>{const F=[...e.target.files].slice(0,6);$("perr").textContent="";$("p_th").innerHTML=`<span class="hint">Preparando…</span>`;
+    try{S.imgs=await Promise.all(F.map(shrink));$("p_th").innerHTML=S.imgs.map(x=>`<img src="data:image/jpeg;base64,${x.base64}" alt="">`).join("")}catch{S.imgs=[];$("p_th").innerHTML="";$("perr").textContent="Não consegui ler essa imagem. Tente tirar o print de novo."}};
+  $("pf").onsubmit=async e=>{e.preventDefault();sendPrint()};
+}
+function shrink(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const M=1800;let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,M/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const cv=document.createElement("canvas");cv.width=w;cv.height=h;const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);URL.revokeObjectURL(url);ok({tipo:"image/jpeg",base64:cv.toDataURL("image/jpeg",0.85).split(",")[1]})};im.onerror=()=>{URL.revokeObjectURL(url);no(new Error("img"))};im.src=url})}
+async function sendPrint(){
+  const err=$("perr");err.textContent="";
+  if(!S.imgs||!S.imgs.length){err.textContent="Escolha pelo menos um print.";return}
+  const casoId=$("p_c").value,nota=$("p_n").value.trim(),prazo=$("p_d").value;
+  const b=$("p_b");b.disabled=true;b.textContent="Enviando…";
+  try{const j=await api("enviarPrint",{casoId,nota,prazo,imagens:S.imgs});if(!j.ok)throw new Error(j.erro);
+    const c=casoId?findCase(casoId):null;const eu=((S.me&&S.me.nome)||"").split(" ")[0];
+    const msg=["(Mensagem gerada pelo CRM do escritório do Igor — ILR · Casos.)","",`Igor, ${eu?eu+" enviou":"enviei"} ${j.qtd===1?"um print":j.qtd+" prints"} pelo app para você verificar.`,c?`Processo: ${c.numero||"sem número"} (${c.titulo})`:"Processo: não indicado",nota?"O que ver: "+nota:"",prazo?"Prazo informado: "+brY(prazo):"","",j.agenda?"Já está como providência na sua agenda e no app.":"Já está no app."].filter((x,i,a)=>x!==""||(a[i-1]!==""&&i>0)).join("\n");
+    $("pf").querySelectorAll("input,select,textarea").forEach(x=>x.disabled=true);b.hidden=true;
+    $("pout").innerHTML=`<div class="box"><h4>Enviado</h4>${j.agenda?"Está na agenda do Igor e no histórico do processo.":"Está no app e no histórico do processo."} Agora avise o Igor:</div><div class="acts"><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="https://wa.me/${IGOR_WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Avisar o Igor no WhatsApp</a><button class="btn sm" type="button" data-act="copy" data-v="${esc(msg)}">Copiar mensagem</button></div>`;
+    load(true);
+  }catch(x){err.textContent="Não foi possível enviar: "+(x&&x.message||"sem conexão");b.disabled=false;b.textContent="Enviar"}
+}
+function showPedido(id){
+  const p=S.pedidos.find(x=>x.id===id);if(!p)return closeSheet();
+  const c=p.casoId?findCase(p.casoId):null;
+  const arq=p.arquivos||[];
+  openSheet(`<div class="ph"><h3>Print ${S.owner?"de "+esc((p.nome||p.email||"").split(" ")[0]):"enviado"}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="tags">${pedTag(p)}${p.prazo?`<span class="tag">Prazo ${esc(br(p.prazo))}</span>`:""}</div>
+  <dl><dt>Enviado em</dt><dd>${esc(brTs(p.criadoEm))}</dd><dt>Processo</dt><dd>${c?`<a href="#" data-act="case" data-id="${esc(c.id)}">${esc(c.titulo)}</a>`:esc(p.caso||"Não indicado")}${p.numero?"<br>"+esc(p.numero):""}</dd></dl>
+  <div class="box"><h4>O que ver</h4>${esc(p.nota||"Sem observação.")}</div>
+  ${S.owner&&arq.length?`<div class="acts">${arq.map((a,i)=>`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(a.url)}" target="_blank" rel="noopener">Abrir print ${i+1}</a>`).join("")}</div>`:""}
+  ${!S.owner?`<p class="hint">${p.qtd||1} ${(p.qtd||1)===1?"imagem enviada":"imagens enviadas"}.</p>`:""}
+  ${p.status==="respondido"?`<div class="box"><h4>Resposta do Igor${p.respondidoEm?" · "+esc(brTs(p.respondidoEm)):""}</h4><div style="white-space:pre-wrap">${esc(p.resposta||"Verificado.")}</div></div>`:""}
+  ${S.owner&&p.status!=="respondido"?`<form class="f" id="rpf"><label for="rp_t">Resposta para ${esc((p.nome||"").split(" ")[0]||"o parceiro")}</label><textarea id="rp_t" placeholder="Ex.: Verifiquei. É intimação da sentença; prazo de apelação até 04/02/2027."></textarea><p class="hint">A resposta aparece para ele no app, entra no histórico do processo e o app monta a mensagem de WhatsApp.</p><div class="acts"><button class="btn pri" type="submit">Responder</button></div><div class="err" id="rperr"></div><div id="rpout"></div></form>`:""}`);
+  const f=$("rpf");if(f)f.onsubmit=async e=>{e.preventDefault();const t=$("rp_t").value.trim();if(!t){$("rperr").textContent="Escreva a resposta.";return}
+    const j=await api("responderPedido",{id,resposta:t});if(!j.ok){$("rperr").textContent=j.erro||"Erro";return}
+    const msg=["(Mensagem gerada e encaminhada pelo CRM do escritório do Igor — ILR · Casos.)","",`Sobre o print que você enviou em ${brTs(p.criadoEm).split(" ")[0]}${p.numero?" (processo "+p.numero+")":""}:`,t].join("\n");
+    f.querySelectorAll("textarea,button").forEach(x=>x.disabled=true);
+    $("rpout").innerHTML=`<div class="acts"><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="https://wa.me/${eduPhone()}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Mandar ao Eduardo no WhatsApp</a><button class="btn sm" type="button" data-act="copy" data-v="${esc(msg)}">Copiar mensagem</button></div>`;
+    toast("Resposta salva");load(true)};
+}
+
+/* ---- relatório em PDF ---- */
+const cliKey=c=>c.clienteId?"id:"+c.clienteId:"nm:"+(c.clienteNome||"Sem cliente");
+function repClients(){const m=new Map();for(const c of all()){const k=cliKey(c);if(!m.has(k))m.set(k,(c.clienteId&&cli(c.clienteId)||{}).nome||c.clienteNome||"Sem cliente")}return [...m].sort((a,b)=>a[1].localeCompare(b[1]))}
+function repForm(sel){
+  const C=repClients();
+  openSheet(`<div class="ph"><h3>Relatório em PDF</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <p class="hint">O relatório sai com a data de hoje, com a situação atual, o próximo passo, as decisões e os últimos andamentos de cada processo.</p>
+  <form class="f" id="rf"><label for="r_c">Processos de</label><select id="r_c"><option value="">Todos os clientes</option>${C.map(([k,n])=>`<option value="${esc(k)}" ${sel===k?"selected":""}>${esc(n)}</option>`).join("")}</select>
+  <div class="cks" style="margin-top:12px"><label><input type="checkbox" id="r_e"> Incluir processos encerrados</label><label><input type="checkbox" id="r_a" checked> Incluir últimos andamentos</label></div>
+  <div class="acts"><button class="btn pri" type="button" data-act="gorep">Gerar PDF</button></div><div class="err" id="rerr"></div></form>`);
+}
+let jspdfP=null;
+function loadPDF(){if(window.jspdf)return Promise.resolve();if(!jspdfP)jspdfP=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="jspdf.umd.min.js";sc.onload=ok;sc.onerror=()=>{jspdfP=null;no(new Error("load"))};document.head.appendChild(sc)});return jspdfP}
+const pdfTxt=t=>String(t??"").replace(/→/g,"->").replace(/≥/g,">=").replace(/≤/g,"<=").replace(/[−–—]/g,"-").replace(/•/g,"-").replace(/[“”„]/g,'"').replace(/[‘’‚]/g,"'").replace(/…/g,"...").replace(/[\u00a0\u2009\u202f]/g," ").replace(/[^\n\x20-\x7e\xa1-\xff]/g,"");
+const brY=s=>{const d=pd(s);return d?brFull(d):""};
+const brFull=d=>pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear();
+async function genReport(){
+  const err=$("rerr");err.textContent="";
+  const key=$("r_c").value,incE=$("r_e").checked,incA=$("r_a").checked;
+  let A=all().filter(c=>!key||cliKey(c)===key);if(!incE)A=A.filter(active);
+  A.sort((a,b)=>(a.clienteNome||"").localeCompare(b.clienteNome||"")||byNext(a,b));
+  if(!A.length){err.textContent="Não há processos nessa seleção.";return}
+  const btn=document.querySelector('[data-act="gorep"]');btn.disabled=true;btn.textContent="Gerando…";
+  try{await loadPDF()}catch{err.textContent="Não consegui carregar o gerador de PDF. Verifique a conexão e tente de novo.";btn.disabled=false;btn.textContent="Gerar PDF";return}
+  const cname=key?(repClients().find(x=>x[0]===key)||[,""])[1]:"";
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a4"});
+  const W=210,M=18,TW=W-2*M,BOT=297-18;let y=M;
+  const need=h=>{if(y+h>BOT){doc.addPage();y=M}};
+  const para=(t,{size=10,bold=false,color=[22,24,27],indent=0,gap=1.2}={})=>{t=pdfTxt(t).trim();if(!t)return;doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(size);doc.setTextColor(...color);const lh=size*0.42;for(const ln of doc.splitTextToSize(t,TW-indent)){need(lh);doc.text(ln,M+indent,y+lh*0.8);y+=lh}y+=gap};
+  const field=(l,v)=>{v=pdfTxt(v).trim();if(!v)return;doc.setFont("helvetica","bold");doc.setFontSize(9.5);const lw=doc.getTextWidth(l+": ");const lines=doc.splitTextToSize(v,TW-lw);const lh=4;need(lh);doc.setTextColor(97,101,108);doc.text(l+":",M,y+lh*0.8);doc.setFont("helvetica","normal");doc.setTextColor(22,24,27);lines.forEach((ln,i)=>{if(i){need(lh)}doc.text(ln,M+lw,y+lh*0.8);y+=lh});y+=0.6};
+  const hoje=brFull(new Date());
+  para("Relatório de processos",{size:17,bold:true,gap:1});
+  para(cname?"Cliente: "+cname:"Todos os clientes",{size:11.5,bold:true,gap:0.6});
+  para(`Data: ${hoje} · ${A.length} ${A.length===1?"processo":"processos"}${incE?"":" ativos"}`,{size:10,color:[97,101,108],gap:0.6});
+  para("Gerado pelo CRM do escritório de Igor Lorençato Rodrigues (ILR · Casos), a partir da leitura dos sistemas dos tribunais.",{size:8.5,color:[97,101,108],gap:3});
+  doc.setDrawColor(125,29,44);doc.setLineWidth(0.6);doc.line(M,y,W-M,y);y+=5;
+  A.forEach((c,i)=>{
+    need(22);
+    para(c.titulo||"Processo",{size:12,bold:true,gap:1});
+    field("Processo",c.numero);field("Tribunal",c.trib);field("Juízo",c.juizo);
+    if(!key)field("Cliente",[c.clienteNome,c.papel?"("+c.papel+")":""].filter(Boolean).join(" "));else field("Polo",c.papel);
+    field("Parte contrária",c.contraria);field("Status",c.status);
+    if(c.fase){y+=1;para("Situação atual",{size:9.5,bold:true,color:[97,101,108],gap:0.4});para(c.fase,{size:10})}
+    if(c.proximo){para("Próximo passo"+(c.dataProx?" · "+brY(c.dataProx):""),{size:9.5,bold:true,color:[97,101,108],gap:0.4});para(c.proximo,{size:10})}
+    const D=c.decisoes||[];if(D.length){para("Decisões",{size:9.5,bold:true,color:[97,101,108],gap:0.4});D.forEach(x=>para("• "+[x.d,x.tipo].filter(Boolean).join(" · ")+" — "+x.t,{size:9.5,indent:2,gap:0.6}))}
+    const N=(c.andamentos||[]).slice(0,6);if(incA&&N.length){para("Últimos andamentos",{size:9.5,bold:true,color:[97,101,108],gap:0.4});N.forEach(x=>para("• "+x.d+" — "+x.t,{size:9,indent:2,gap:0.3}));y+=0.8}
+    if(c.andamentosEm)para("Andamentos lidos em "+brY(c.andamentosEm)+".",{size:8.5,color:[97,101,108],gap:0.5});
+    if(i<A.length-1){y+=2;need(6);doc.setDrawColor(226,224,218);doc.setLineWidth(0.3);doc.line(M,y,W-M,y);y+=5}
+  });
+  const n=doc.getNumberOfPages();for(let k=1;k<=n;k++){doc.setPage(k);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(97,101,108);doc.text(pdfTxt(`ILR · Casos — relatório de ${hoje}`),M,297-9);doc.text(`Página ${k} de ${n}`,W-M,297-9,{align:"right"})}
+  const fn=("Relatorio "+(cname||"processos")+" "+hoje.replace(/\//g,"-")).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w .-]/g,"").replace(/\s+/g," ").trim()+".pdf";
+  const blob=doc.output("blob");
+  btn.disabled=false;btn.textContent="Gerar PDF";
+  await entregarPDF(blob,fn);
+}
+
+async function entregarPDF(blob,fn){
+  try{const file=new File([blob],fn,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fn});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast("PDF baixado");
+}
+function inviteForm(email){
+  const u=(S.usuarios||[]).find(x=>x.email===email)||{};
+  openSheet(`<div class="ph"><h3>${email?"Novo código de acesso":"Convidar parceiro"}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <p class="hint">O app gera um código de convite. O parceiro abre o app, toca em "Primeiro acesso" e cria a senha com esse código. Um código novo anula a senha anterior.</p>
+  <form class="f" id="if"><label for="i_e">E-mail do parceiro</label><input id="i_e" type="email" required value="${esc(email||"eduardojacob@gmail.com")}">
+  <label for="i_n">Nome</label><input id="i_n" value="${esc(u.nome||"Eduardo Marques Jacob")}">
+  <label for="i_p">Vê os casos marcados para</label><select id="i_p">${S.parceiros.map(p=>`<option value="${esc(p.id)}" ${p.id===(u.papel||"eduardo")?"selected":""}>${esc(p.nome)}</option>`).join("")}</select>
+  <div class="acts"><button class="btn pri" type="button" data-act="sendinv">Gerar código</button></div><div class="err" id="ierr"></div><div id="iout"></div></form>`);
+}
+async function sendInvite(){
+  const email=$("i_e").value.trim(),nome=$("i_n").value.trim(),papel=$("i_p").value;
+  const j=await api("convidar",{email,nome,papel});
+  if(!j.ok){$("ierr").textContent=j.erro||"Erro";return}
+  const msg=`(Mensagem gerada pelo CRM do escritório do Igor — ILR · Casos.)\n\n${nome.split(" ")[0]||""}, este é o seu acesso ao app de casos do escritório:\n\n1. Abra ${location.origin+location.pathname}\n2. Toque em "Primeiro acesso"\n3. Use o e-mail ${email} e o código ${j.codigo}\n4. Crie a sua senha (mínimo de 8 caracteres)\n\nNo iPhone, para ter o ícone: no Safari, Compartilhar → Adicionar à Tela de Início.`;
+  const p=S.parceiros.find(x=>x.id===papel);const m=((p&&p.contato)||"").match(/\((\d{2})\)\s?(\d{4,5})-?(\d{4})/);const tel=m?"55"+m[1]+m[2]+m[3]:"";
+  $("iout").innerHTML=`<div class="box"><h4>Código de convite</h4><div style="font-size:26px;font-weight:800;letter-spacing:2px">${esc(j.codigo)}</div></div><div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a><button class="btn sm" type="button" data-act="copy" data-v="${esc(msg)}">Copiar mensagem</button></div>`;
+  load(true);
+}
+document.addEventListener("change",async e=>{
+  if(e.target.id!=="bkfile"||!e.target.files[0])return;
+  try{const J=JSON.parse(await e.target.files[0].text());
+    const n=(J.casos||[]).length+(J.edu||[]).length+(J.clientes||[]).length+(J.parceiros||[]).length;
+    if(!n){toast("Arquivo sem dados do CRM");return}
+    toast("Importando "+n+" registros…");
+    const j=await api("importar",{casos:J.casos||[],edu:J.edu||[],clientes:J.clientes||[],parceiros:J.parceiros||[]});
+    toast(j.ok?j.total+" registros importados":(j.erro||"Erro na importação"));await load(true);render();
+  }catch(err){toast("Não consegui ler o arquivo")}finally{e.target.value=""}
+});
+
+/* ---- login ---- */
+function showLogin(msg,primeiro){
+  S.ready=false;$("btnNew").hidden=true;$("btnOut").hidden=true;$("q").parentElement.hidden=true;$("tabs").innerHTML="";closeSheet();
+  $("main").innerHTML=`<div style="max-width:420px;margin:24px auto"><h1>${primeiro?"Primeiro acesso":"Entrar"}</h1><p class="sub">${primeiro?"Use o código de convite que você recebeu e crie a sua senha.":"Casos do escritório ILR Advocacia."}</p>
+  <form class="f" id="lf"><label for="l_e">E-mail</label><input id="l_e" type="email" autocomplete="username" required value="${esc(store.get("ilr_email")||"")}">
+  ${primeiro?`<label for="l_c">Código de convite</label><input id="l_c" required autocomplete="one-time-code" style="text-transform:uppercase">`:""}
+  <label for="l_s">${primeiro?"Crie uma senha (mínimo de 8 caracteres)":"Senha"}</label><input id="l_s" type="password" autocomplete="${primeiro?"new-password":"current-password"}" required minlength="${primeiro?8:1}">
+  <div class="acts"><button class="btn pri" type="submit" id="lb">${primeiro?"Criar senha e entrar":"Entrar"}</button><button class="btn" type="button" id="lt">${primeiro?"Já tenho senha":"Primeiro acesso"}</button></div>
+  <div class="err" id="lerr">${esc(msg||"")}</div></form></div>`;
+  $("lt").onclick=()=>showLogin("",!primeiro);
+  $("lf").onsubmit=async e=>{e.preventDefault();const b=$("lb");b.disabled=true;$("lerr").textContent="";
+    const email=$("l_e").value.trim().toLowerCase();store.set("ilr_email",email);
+    try{const j=await api(primeiro?"registrar":"entrar",primeiro?{email,codigo:$("l_c").value.trim(),senha:$("l_s").value}:{email,senha:$("l_s").value});
+      if(!j.ok){$("lerr").textContent=j.erro||"Não foi possível entrar.";b.disabled=false;return}
+      store.set("ilr_token",j.token);$("main").innerHTML=`<p class="msg">Carregando os casos…</p>`;if(!(await load()))showLogin("Não consegui carregar os dados.");
+    }catch(err){$("lerr").textContent="Sem conexão com o servidor. Tente de novo.";b.disabled=false}};
+}
+
+document.addEventListener("click",async e=>{
+  const a=e.target.closest("[data-act]");
+  if(!a){if(e.target===$("sheet"))closeSheet();return}
+  const act=a.dataset.act,id=a.dataset.id,v=a.dataset.v;
+  if(a.tagName==="A")e.preventDefault();
+  if(act!=="del"&&act!=="rmuser")S.del=null;
+  if(act==="case")showCase(id);
+  else if(act==="cli"){showCli(id)}
+  else if(act==="parc")showParc(id);
+  else if(act==="close")closeSheet();
+  else if(act==="note")noteForm(id);
+  else if(act==="edit")caseForm(id);
+  else if(act==="new")caseForm(null);
+  else if(act==="newfor"){caseForm(null);$("c_c").value=id}
+  else if(act==="newcli")cliForm(null);
+  else if(act==="editcli")cliForm(id);
+  else if(act==="go"){location.hash=v}
+  else if(act==="fs"){S.fs=v;render()}
+  else if(act==="fcli"){S.fs=v;render()}
+  else if(act==="fc"){S.fc=S.fc==="1"?"":"1";render()}
+  else if(act==="share"){const t=a.dataset.t||"Documento";const fn=t.replace(/[^\wÀ-ú .-]/g,"").replace(/\s+/g," ").trim().slice(0,80)+".pdf";let blob;try{const r=await fetch(v);if(!r.ok)throw 0;blob=await r.blob()}catch{toast("Não consegui carregar o PDF");return}
+    await entregarPDF(blob,fn)}
+  else if(act==="logout"){await api("sair").catch(()=>{});store.set("ilr_token",null);location.reload()}
+  else if(act==="invite")inviteForm(v);
+  else if(act==="sendinv")sendInvite();
+  else if(act==="rmuser"){if(S.del!=="u:"+v){S.del="u:"+v;a.textContent="Confirmar remoção";return}const j=await api("removerUsuario",{email:v});toast(j.ok?"Acesso removido":(j.erro||"Erro"));await load(true);render()}
+  else if(act==="importbk")$("bkfile").click();
+  else if(act==="rep")repForm(v||"");
+  else if(act==="print")printForm(v||"");
+  else if(act==="ped")showPedido(id);
+  else if(act==="gorep")genReport();
+  else if(act==="copy"){try{await navigator.clipboard.writeText(v);toast(v.length>40?"Mensagem copiada":"Número copiado")}catch{toast("Não consegui copiar")}}
+  else if(act==="conf"){const c=findCase(id);await saveCase({...strip(c),conferir:false,conferirObs:"",atualizadoEm:today()},c)}
+  else if(act==="del"){
+    if(S.del!==id){S.del=id;showCase(id);return}
+    const c=findCase(id);try{const j=await api("excluirCaso",{id:c.id});if(!j.ok)throw 0;closeSheet();toast("Caso excluído");load(true)}catch(err){toast("Não foi possível excluir")}
+  }
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
+$("q").addEventListener("input",e=>{S.q=e.target.value;render()});
+
+function route(){const h=location.hash.slice(1);const ok=S.owner?["painel","casos","clientes","parceiros"]:["painel","casos"];const nv=ok.includes(h)?h:"painel";if(nv!==S.view){S.view=nv;if(nv!=="clientes"&&S.fs==="fam")S.fs="ativos";if(nv==="clientes"&&S.fs!=="fam")S.fs=""}render()}
+window.addEventListener("hashchange",route);
+
+(async()=>{
+  if(!API){$("main").innerHTML=`<p class="msg">Falta configurar o endereço do servidor (config.js).</p>`;return}
+  if(!store.get("ilr_token")){showLogin();return}
+  try{if(!(await load()))showLogin()}catch(err){$("main").innerHTML=`<p class="msg">Sem conexão com o servidor. Verifique a internet e abra de novo.</p>`}
+  setInterval(()=>{if(S.ready&&document.visibilityState==="visible"&&$("sheet").hidden)load(true).catch(()=>{})},120000);
+  document.addEventListener("visibilitychange",()=>{if(S.ready&&document.visibilityState==="visible"&&$("sheet").hidden)load(true).catch(()=>{})});
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>

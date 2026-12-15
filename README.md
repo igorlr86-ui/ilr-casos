@@ -1,2 +1,3 @@
-# ilr-casos
-App ILR Casos (interface). Os dados ficam na planilha privada do Google.
+# ILR · Casos
+
+App do escritório (GitHub Pages). Os dados não ficam aqui: ficam numa planilha do Google, servida por um Apps Script com login. Este repositório só tem a interface.
